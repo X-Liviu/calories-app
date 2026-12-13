@@ -136,6 +136,28 @@ describe("Security & Rate Limiting (DoS Protection)", () => {
     );
   });
 
+  test("a correct login resets the failed attempts of the email", async () => {
+    await helper.getAuthToken();
+    const email = "test@example.com";
+
+    for (let i = 0; i < 4; i++) {
+      await api
+        .post("/api/login")
+        .send({ email, password: "WrongPassword1!" })
+        .expect(401);
+    }
+    await api
+      .post("/api/login")
+      .send({ email, password: "Secret123!" })
+      .expect(200);
+
+    // Sin el reinicio, este sería el sexto intento y daría 429.
+    await api
+      .post("/api/login")
+      .send({ email, password: "WrongPassword1!" })
+      .expect(401);
+  });
+
   test("fails with 429 if IP exceeds retry limit", async () => {
     let responseStatus = 0;
 

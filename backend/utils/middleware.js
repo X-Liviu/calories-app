@@ -69,7 +69,27 @@ const emailLimiter = async (req, res, next) => {
   }
 };
 
-const SENSITIVE_FIELDS = ["password", "passwordHash", "token"];
+// Campos que nunca deben salir en los logs (los del perfil incluidos).
+// Tras un login correcto se borra el contador: solo deben bloquear los intentos fallidos.
+const resetEmailLimiter = async (email) => {
+  const limiter = getMongoLimiter();
+  if (!limiter) return;
+  try {
+    await limiter.delete(email);
+  } catch (error) {
+    // Si falla, el login sigue siendo válido: solo queda el contador sin borrar.
+    console.error("Could not reset the login limiter:", error.message);
+  }
+};
+
+const SENSITIVE_FIELDS = [
+  "password",
+  "passwordHash",
+  "token",
+  "currentPassword",
+  "newPassword",
+  "newPasswordRepeated",
+];
 
 const requestLogger = (request, response, next) => {
   if (process.env.NODE_ENV === "test") return next();
@@ -230,4 +250,5 @@ module.exports = {
   unknownEndpoint,
   ipLimiter,
   emailLimiter,
+  resetEmailLimiter,
 };

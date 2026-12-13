@@ -4,7 +4,11 @@ const bcrypt = require("bcrypt");
 
 const User = require("../models/User");
 const { loginUserSchema } = require("../utils/validations");
-const { ipLimiter, emailLimiter } = require("../utils/middleware");
+const {
+  ipLimiter,
+  emailLimiter,
+  resetEmailLimiter,
+} = require("../utils/middleware");
 
 router.post("/", ipLimiter, emailLimiter, async (req, res, next) => {
   try {
@@ -27,6 +31,8 @@ router.post("/", ipLimiter, emailLimiter, async (req, res, next) => {
       authError.name = "AuthenticationError";
       throw authError;
     }
+
+    await resetEmailLimiter(email);
 
     const userForToken = {
       id: user._id, // En lean() el _id sigue siendo un objeto ObjectId
